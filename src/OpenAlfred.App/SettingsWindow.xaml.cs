@@ -16,6 +16,10 @@ public partial class SettingsWindow : FluentWindow
     public SettingsWindow()
     {
         InitializeComponent();
+        Sections.SelectionChanged += (sender, e) =>
+        {
+            if (e.OriginalSource == Sections) StopCapture();
+        };
 
         ThemeBox.Items.Add("跟随系统");
         ThemeBox.Items.Add("浅色");
@@ -71,6 +75,12 @@ public partial class SettingsWindow : FluentWindow
         ClipResetButton.Click += (_, _) => ApplyHotkey(CaptureTarget.Clipboard, Hotkey.DefaultClipboard());
     }
 
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        StopCapture();
+        Hide();
+    }
+
     // ---------- 热键录制 ----------
 
     private enum CaptureTarget { Launch, Clipboard }
@@ -116,7 +126,7 @@ public partial class SettingsWindow : FluentWindow
         IdleHintOf(target).Visibility = Visibility.Visible;
         ErrorHintOf(target).Visibility = Visibility.Collapsed;
         RecordButtonOf(target).Visibility = Visibility.Visible;
-        ResetButtonOf(target).Visibility = Visibility.Hidden;
+        ResetButtonOf(target).Visibility = Visibility.Collapsed;
     }
 
     private void ApplyHotkey(CaptureTarget target, Hotkey hk)

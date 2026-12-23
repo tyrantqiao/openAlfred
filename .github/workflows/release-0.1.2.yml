@@ -1,0 +1,29 @@
+name: Publish openAlfred v0.1.2
+on:
+  push:
+    tags: ['v0.1.2']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test OpenAlfred.sln -c Release
+      - run: dotnet publish src/OpenAlfred.App -c Release -r win-x64 --self-contained false -o artifacts/framework
+      - run: dotnet publish src/OpenAlfred.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o artifacts/full
+      - name: Package Windows builds
+        run: |
+          Get-ChildItem artifacts/framework -File -Exclude *.pdb | Compress-Archive -DestinationPath openAlfred-0.1.2-win-x64.zip
+          Compress-Archive artifacts/full/openAlfred.exe openAlfred-0.1.2-win-x64-selfcontained.zip
+      - name: Publish tested binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.2 openAlfred-0.1.2-win-x64.zip openAlfred-0.1.2-win-x64-selfcontained.zip --verify-tag --title "openAlfred v0.1.2" --notes-file docs/release-0.1.2.md

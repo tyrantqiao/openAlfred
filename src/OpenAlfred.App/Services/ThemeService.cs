@@ -22,7 +22,9 @@ public static class ThemeService
             _ => SystemThemeReader.IsSystemDark() ? ApplicationTheme.Dark : ApplicationTheme.Light,
         };
 
-        ApplicationThemeManager.Apply(actual, updateAccent: false);
+        ApplicationThemeManager.Apply(actual, OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)
+            ? Wpf.Ui.Controls.WindowBackdropType.Acrylic
+            : Wpf.Ui.Controls.WindowBackdropType.Mica, updateAccent: false);
         SwapTokenDictionary(actual == ApplicationTheme.Dark ? DarkDictionary : LightDictionary);
     }
 

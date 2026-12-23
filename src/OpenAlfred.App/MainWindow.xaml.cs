@@ -43,7 +43,8 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
-        BuildHintPills();
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621))
+            WindowBackdropType = WindowBackdropType.Acrylic;
 
         _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _debounce.Tick += (_, _) =>
@@ -274,10 +275,10 @@ public partial class MainWindow : FluentWindow
             RootBorder.RenderTransform = scale;
         }
         scale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(120))
+            new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(120))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(120))
+            new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(120))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
@@ -305,35 +306,51 @@ public partial class MainWindow : FluentWindow
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         _debounce.Stop();
-        _debounce.Start();
+        _queryCts?.Cancel();
+        if (string.IsNullOrWhiteSpace(SearchBox.Text) || SearchBox.Text.Trim() == ">")
+            _ = RunQueryAsync();
+        else
+            _debounce.Start();
     }
 
     private async Task RunQueryAsync()
     {
         _queryCts?.Cancel();
-        _queryCts = new CancellationTokenSource();
         var text = SearchBox.Text;
+        var hasQuery = !string.IsNullOrWhiteSpace(text);
+        var commands = text.Trim() == ">";
+        MinButton.Visibility = hasQuery ? Visibility.Visible : Visibility.Collapsed;
+        Footer.Visibility = hasQuery || _activeHotkey is null ? Visibility.Visible : Visibility.Collapsed;
+        HintBar.Visibility = commands ? Visibility.Visible : Visibility.Collapsed;
+        QueryDivider.Visibility = hasQuery && !commands ? Visibility.Visible : Visibility.Collapsed;
+        if (!hasQuery || commands)
+        {
+            ResultsList.ItemsSource = null;
+            ResultsList.Visibility = Visibility.Collapsed;
+            FooterLeft.Text = commands ? "选择功能，或继续输入命令" : "";
+            return;
+        }
+
+        _queryCts = new CancellationTokenSource();
+        var token = _queryCts.Token;
 
         IReadOnlyList<QueryResult> results;
         try
         {
-            results = await _router.RouteAsync(text, _queryCts.Token);
+            results = await _router.RouteAsync(text, token);
         }
         catch (OperationCanceledException)
         {
             return;
         }
 
-        if (_queryCts.IsCancellationRequested) return;
+        if (token.IsCancellationRequested) return;
 
-        var hasQuery = !string.IsNullOrWhiteSpace(text);
         ResultsList.ItemsSource = results;
-        ResultsList.Visibility = hasQuery && results.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        QueryDivider.Visibility = hasQuery ? Visibility.Visible : Visibility.Collapsed;
-        HintBar.Visibility = hasQuery ? Visibility.Collapsed : Visibility.Visible;
+        ResultsList.Visibility = Visibility.Visible;
 
         // clip 直达模式：底部提示切换为剪贴板历史可用操作
-        FooterLeft.Text = hasQuery && QueryRouter.Parse(text).Keyword == "clip"
+        FooterLeft.Text = QueryRouter.Parse(text).Keyword == "clip"
             ? "↑↓ 选择 · Enter 粘贴 · Ctrl+C 拷贝 · Ctrl+Backspace 删除"
             : "↑↓ 选择 · Enter 执行 · Tab 补全";
 
@@ -343,7 +360,7 @@ public partial class MainWindow : FluentWindow
             ResultsList.ScrollIntoView(ResultsList.SelectedItem);
         }
 
-        if (hasQuery && results.Count == 0)
+        else
         {
             var emptyTitle = QueryRouter.Parse(text).Keyword == "clip"
                 ? "剪贴板历史为空 · 复制的内容会出现在这里"
@@ -353,7 +370,6 @@ public partial class MainWindow : FluentWindow
                 new QueryResult { Title = emptyTitle, Source = "none", Score = -1 },
             };
             ResultsList.SelectedIndex = -1;
-            ResultsList.Visibility = Visibility.Visible;
         }
     }
 
@@ -550,43 +566,12 @@ public partial class MainWindow : FluentWindow
         });
     }
 
-    private void BuildHintPills()
+    private void Shortcut_Click(object sender, RoutedEventArgs e)
     {
-        (string keyword, string label)[] pills =
-        [
-            ("1+2", "直接输入算式即计算"),
-            (">app", "启动应用"),
-            (">clip", "剪贴板历史"),
-            (">file", "检索文件"),
-            (">json", "JSON 转换"),
-            (">time", "时间查询"),
-        ];
-
-        foreach (var (keyword, label) in pills)
-        {
-            var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            panel.Children.Add(new TextBlock
-            {
-                Text = keyword,
-                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
-                FontSize = 12.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("OaAccentBrush"),
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            panel.Children.Add(new TextBlock
-            {
-                Text = " " + label,
-                FontSize = 12.5,
-                Foreground = (Brush)FindResource("OaPillTextBrush"),
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-
-            PillRow.Children.Add(new Border
-            {
-                Style = (Style)FindResource("OaPillStyle"),
-                Child = panel,
-            });
-        }
+        if (sender is not FrameworkElement { Tag: string command }) return;
+        SearchBox.Text = command.StartsWith('>') ? command + " " : command;
+        SearchBox.Focus();
+        if (command.StartsWith('>')) SearchBox.CaretIndex = SearchBox.Text.Length;
+        else SearchBox.SelectAll();
     }
 }

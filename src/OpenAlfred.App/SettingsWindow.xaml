@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="openAlfred 设置"
         Icon="pack://application:,,,/assets/app.ico"
-        Width="420" SizeToContent="Height"
+        Width="680" Height="448" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         Topmost="True" ShowInTaskbar="False"
         ExtendsContentIntoTitleBar="True"
@@ -12,80 +12,185 @@
         WindowCornerPreference="Round"
         FontFamily="Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI">
 
-    <StackPanel Margin="24,48,24,24">
-        <TextBlock Text="设置" FontSize="24" FontWeight="Bold" Margin="0,0,0,18" />
+    <Window.Resources>
+        <Style x:Key="GroupBoxStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource OaWindowBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OaSeparatorBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16,8" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Height="48" Background="Transparent">
+                            <ContentPresenter TextElement.Foreground="{DynamicResource OaTextPrimaryBrush}" VerticalAlignment="Center" />
+                            <Border x:Name="Track" Width="38" Height="22" CornerRadius="11"
+                                    HorizontalAlignment="Right" Background="{DynamicResource OaTextTertiaryBrush}">
+                                <Ellipse x:Name="Knob" Width="18" Height="18" Margin="2" Fill="White" HorizontalAlignment="Left" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource OaAccentBrush}" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Track" Property="BorderThickness" Value="1" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource OaTextPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Row" Padding="16,10" Margin="0,2" CornerRadius="8" Background="Transparent">
+                            <ContentPresenter TextElement.Foreground="{DynamicResource OaTextPrimaryBrush}" ContentSource="Header" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource OaHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource OaSelectedBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-        <!-- 常规 -->
-        <TextBlock Text="常规" FontSize="13" FontWeight="SemiBold" Margin="2,0,0,8"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}" />
-        <ComboBox x:Name="ThemeBox" Width="372" HorizontalAlignment="Left" Margin="0,0,0,4" />
-        <TextBlock Text="外观主题" FontSize="12"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}" Margin="2,0,0,12" />
-        <CheckBox x:Name="HideOnLostFocusBox" Content="失去焦点时自动隐藏窗口" Margin="0,0,0,18" />
-
-        <!-- 后台与启动 -->
-        <TextBlock Text="后台与启动" FontSize="13" FontWeight="SemiBold" Margin="2,0,0,8"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}" />
-        <CheckBox x:Name="MinimizeToTrayBox" Content="最小化时收进系统托盘（常驻后台，不退出）" Margin="0,0,0,10" />
-        <CheckBox x:Name="StartMinimizedBox" Content="启动后直接最小化到托盘，不弹出窗口" Margin="0,0,0,10" />
-        <CheckBox x:Name="TrayTipBox" Content="收进托盘时显示一次气泡提示" Margin="0,0,0,10" />
-        <CheckBox x:Name="StartupBox" Content="登录 Windows 时自动启动" Margin="0,0,0,18" />
-
-        <!-- 全局唤起快捷键 -->
-        <TextBlock Text="全局唤起快捷键" FontSize="13" FontWeight="SemiBold" Margin="2,0,0,8"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}" />
-        <DockPanel LastChildFill="True" Margin="0,0,0,4">
-            <ui:Button x:Name="ResetHotkeyButton" Content="恢复默认" Appearance="Secondary"
-                       DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Visibility="Hidden" />
-            <ui:Button x:Name="RecordHotkeyButton" Content="修改…" Appearance="Primary"
-                       DockPanel.Dock="Right" Padding="14,5" />
-            <Border Background="{DynamicResource OaFooterBrush}" CornerRadius="8"
-                    Padding="12,7" VerticalAlignment="Stretch">
-                <TextBlock x:Name="HotkeyText" FontSize="14" FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
-            </Border>
-        </DockPanel>
-        <Grid Margin="2,0,0,18">
-            <TextBlock x:Name="HotkeyIdleHint" FontSize="12"
-                       Foreground="{DynamicResource OaTextSecondaryBrush}"
-                       Text="点击「修改…」后按下新组合键，Esc 取消" />
-            <TextBlock x:Name="HotkeyErrorHint" FontSize="12" Visibility="Collapsed"
-                       Foreground="#FF3B30" TextWrapping="Wrap" />
-        </Grid>
-
-        <!-- 剪贴板 -->
-        <TextBlock Text="剪贴板" FontSize="13" FontWeight="SemiBold" Margin="2,0,0,8"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}" />
-        <CheckBox x:Name="ClipboardPauseBox" Content="暂停剪贴板历史记录" Margin="0,0,0,12" />
-
-        <!-- 剪贴板历史直达快捷键 -->
-        <TextBlock Text="剪贴板历史快捷键（一键打开）" FontSize="12" FontWeight="SemiBold" Margin="2,0,0,6"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}" />
-        <DockPanel LastChildFill="True" Margin="0,0,0,4">
-            <ui:Button x:Name="ClipResetButton" Content="恢复默认" Appearance="Secondary"
-                       DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Visibility="Hidden" />
-            <ui:Button x:Name="ClipRecordButton" Content="修改…" Appearance="Primary"
-                       DockPanel.Dock="Right" Padding="14,5" />
-            <Border Background="{DynamicResource OaFooterBrush}" CornerRadius="8"
-                    Padding="12,7" VerticalAlignment="Stretch">
-                <TextBlock x:Name="ClipHotkeyText" FontSize="14" FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
-            </Border>
-        </DockPanel>
-        <Grid Margin="2,0,0,12">
-            <TextBlock x:Name="ClipIdleHint" FontSize="12"
-                       Foreground="{DynamicResource OaTextSecondaryBrush}"
-                       Text="按下后直接弹出剪贴板历史，输入关键词即可搜索" />
-            <TextBlock x:Name="ClipErrorHint" FontSize="12" Visibility="Collapsed"
-                       Foreground="#FF3B30" TextWrapping="Wrap" />
-        </Grid>
-
-        <ui:Button x:Name="ClearClipboardButton" Content="清除剪贴板历史" Appearance="Secondary"
-                   HorizontalAlignment="Left" Margin="0,0,0,18" />
-
-        <Border Height="1" Background="{DynamicResource OaSeparatorBrush}" Margin="0,0,0,14" />
-        <TextBlock FontSize="12"
-                   Foreground="{DynamicResource OaTextSecondaryBrush}"
-                   Text="数据存储于 %APPDATA%\openAlfred" />
-    </StackPanel>
+    <TabControl Foreground="{DynamicResource OaTextPrimaryBrush}" x:Name="Sections" TabStripPlacement="Left" Background="{DynamicResource OaWindowBrush}">
+        <TabControl.Template>
+            <ControlTemplate TargetType="TabControl">
+                <Grid Background="{TemplateBinding Background}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="176" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{DynamicResource OaPillBrush}" Padding="12,24">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,24">
+                                <Image Source="pack://application:,,,/assets/app.ico" Width="32" Height="32" />
+                                <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="openAlfred" FontWeight="SemiBold" FontSize="16" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                        </StackPanel>
+                    </Border>
+                    <ContentPresenter TextElement.Foreground="{DynamicResource OaTextPrimaryBrush}" TextElement.FontWeight="Normal" Grid.Column="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                    <Button Grid.Column="1" x:Name="Dismiss" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="16" Content="×" ToolTip="关闭" Click="Close_Click" />
+                </Grid>
+            </ControlTemplate>
+        </TabControl.Template>
+            <TabItem Header="通用">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel TextElement.FontWeight="Normal" Margin="24">
+                        <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="通用" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="调整搜索窗口的外观和显示方式。" Margin="0,6,0,20" Foreground="{DynamicResource OaTextSecondaryBrush}" />
+                        <Border Style="{StaticResource GroupBoxStyle}">
+                            <StackPanel>
+                                <DockPanel Height="48">
+                                    <ComboBox x:Name="ThemeBox" Width="160" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                    <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="外观主题" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <CheckBox x:Name="HideOnLostFocusBox" Content="失去焦点时自动隐藏窗口" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="启动与后台">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel TextElement.FontWeight="Normal" Margin="24">
+                        <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="启动与后台" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="管理登录、启动和托盘行为。" Margin="0,6,0,20" Foreground="{DynamicResource OaTextSecondaryBrush}" />
+                        <Border Style="{StaticResource GroupBoxStyle}">
+                            <StackPanel>
+                                <CheckBox x:Name="StartupBox" Content="登录 Windows 时自动启动" />
+                                <CheckBox x:Name="StartMinimizedBox" Content="启动时最小化到托盘" />
+                                <CheckBox x:Name="MinimizeToTrayBox" Content="最小化到系统托盘" />
+                                <CheckBox x:Name="TrayTipBox" Content="收进托盘时显示一次气泡提示" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="快捷键">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel TextElement.FontWeight="Normal" Margin="24">
+                        <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="快捷键" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="修改全局快捷键，按 Esc 取消录制。" Margin="0,6,0,20" Foreground="{DynamicResource OaTextSecondaryBrush}" />
+                        <Border Style="{StaticResource GroupBoxStyle}">
+                            <StackPanel>
+                                <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="唤起搜索" FontWeight="SemiBold" Margin="0,8" />
+                                <DockPanel LastChildFill="True" Margin="0,0,0,4">
+                                    <ui:Button x:Name="ResetHotkeyButton" Content="恢复默认" Appearance="Secondary"
+                                               DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Visibility="Collapsed" />
+                                    <ui:Button x:Name="RecordHotkeyButton" Content="修改…" Appearance="Secondary"
+                                               DockPanel.Dock="Right" Padding="14,5" />
+                                    <Border Background="{DynamicResource OaFooterBrush}" CornerRadius="8"
+                                            Padding="12,7" VerticalAlignment="Stretch">
+                                        <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" x:Name="HotkeyText" FontSize="14" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                </DockPanel>
+                                <Grid Margin="2,6,0,0">
+                                    <TextBlock x:Name="HotkeyIdleHint" FontSize="12"
+                                               Foreground="{DynamicResource OaTextSecondaryBrush}"
+                                               Text="点击「修改…」后按下新组合键，Esc 取消" />
+                                    <TextBlock x:Name="HotkeyErrorHint" FontSize="12" Visibility="Collapsed"
+                                               Foreground="{DynamicResource OaDangerBrush}" TextWrapping="Wrap" />
+                                </Grid>
+                                <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="剪贴板历史" FontWeight="SemiBold" Margin="0,20,0,8" />
+                                <DockPanel LastChildFill="True" Margin="0,0,0,4">
+                                    <ui:Button x:Name="ClipResetButton" Content="恢复默认" Appearance="Secondary"
+                                               DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Visibility="Collapsed" />
+                                    <ui:Button x:Name="ClipRecordButton" Content="修改…" Appearance="Secondary"
+                                               DockPanel.Dock="Right" Padding="14,5" />
+                                    <Border Background="{DynamicResource OaFooterBrush}" CornerRadius="8"
+                                            Padding="12,7" VerticalAlignment="Stretch">
+                                        <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" x:Name="ClipHotkeyText" FontSize="14" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                </DockPanel>
+                                <Grid Margin="2,6,0,0">
+                                    <TextBlock x:Name="ClipIdleHint" FontSize="12"
+                                               Foreground="{DynamicResource OaTextSecondaryBrush}"
+                                               Text="按下后直接弹出剪贴板历史，输入关键词即可搜索" />
+                                    <TextBlock x:Name="ClipErrorHint" FontSize="12" Visibility="Collapsed"
+                                               Foreground="{DynamicResource OaDangerBrush}" TextWrapping="Wrap" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="剪贴板">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel TextElement.FontWeight="Normal" Margin="24">
+                        <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="剪贴板" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="历史记录仅保存在本机。" Margin="0,6,0,20" Foreground="{DynamicResource OaTextSecondaryBrush}" />
+                        <Border Style="{StaticResource GroupBoxStyle}">
+                            <StackPanel>
+                                <CheckBox x:Name="ClipboardPauseBox" Content="暂停剪贴板历史记录" />
+                                <Border Height="1" Background="{DynamicResource OaSeparatorBrush}" />
+                                <DockPanel Margin="0,12">
+                                    <ui:Button x:Name="ClearClipboardButton" Content="清除历史" DockPanel.Dock="Right" />
+                                    <TextBlock Foreground="{DynamicResource OaTextPrimaryBrush}" Text="剪贴板历史" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Text="%APPDATA%\openAlfred" Foreground="{DynamicResource OaTextSecondaryBrush}" Margin="0,0,0,8" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+    </TabControl>
 </ui:FluentWindow>

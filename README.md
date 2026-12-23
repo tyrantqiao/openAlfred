@@ -4,6 +4,10 @@
 
 <h1 align="center">openAlfred</h1>
 
+应用搜索结果显示 Windows 快捷方式图标。设置页按通用、启动与后台、快捷键、剪贴板分组。
+
+唤起时只显示搜索框。直接输入即可搜索，输入 `>` 展开快捷入口。点击应用、文件、剪贴板、计算、JSON 或时间，可直接填入命令或示例算式。
+
 <p align="center">
   一个免费、开源、轻量的 <b>Windows 效率启动器</b>，致敬 macOS 上的 <a href="https://www.alfredapp.com/">Alfred</a>。<br/>
   一个全局快捷键唤起，搜索框内搞定<strong>启动应用、算表达式、查剪贴板、找文件、转 JSON、看时间</strong>。
