@@ -1,7 +1,8 @@
 name: Publish openAlfred v0.1.2
 on:
   push:
-    tags: ['v0.1.2']
+    branches: [main]
+    paths: ['.github/workflows/release-0.1.2.yml']
 permissions:
   contents: write
 jobs:
@@ -11,6 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/v0.1.2
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
@@ -20,10 +22,35 @@ jobs:
       - run: dotnet publish src/OpenAlfred.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o artifacts/full
       - name: Package Windows builds
         run: |
-          Get-ChildItem artifacts/framework -File -Exclude *.pdb | Compress-Archive -DestinationPath openAlfred-0.1.2-win-x64.zip
+          Compress-Archive -Path artifacts/framework/* -DestinationPath openAlfred-0.1.2-win-x64.zip
           Compress-Archive artifacts/full/openAlfred.exe openAlfred-0.1.2-win-x64-selfcontained.zip
       - name: Publish tested binaries
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.1.2 openAlfred-0.1.2-win-x64.zip openAlfred-0.1.2-win-x64-selfcontained.zip --verify-tag --title "openAlfred v0.1.2" --notes-file docs/release-0.1.2.md
+          $ErrorActionPreference = 'Stop'
+          trap { Write-Output "::error::$($_.Exception.Message) at line $($_.InvocationInfo.ScriptLineNumber)"; exit 1 }
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $api = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases"
+          $releases = Invoke-RestMethod -Uri $api -Headers $headers
+          $release = $releases | Where-Object tag_name -eq 'v0.1.2' | Select-Object -First 1
+          if ($release -and !$release.draft) { return }
+          if (!$release) {
+            $body = @{
+              tag_name = 'v0.1.2'
+              name = 'openAlfred v0.1.2'
+              body = Get-Content docs/release-0.1.2.md -Raw
+              draft = $true
+            } | ConvertTo-Json
+            $release = Invoke-RestMethod -Method Post -Uri $api -Headers $headers -Body $body -ContentType 'application/json; charset=utf-8'
+          }
+          $upload = $release.upload_url.Split('{')[0]
+          foreach ($name in 'openAlfred-0.1.2-win-x64.zip','openAlfred-0.1.2-win-x64-selfcontained.zip') {
+            $file = Get-Item $name
+            $asset = $release.assets | Where-Object name -eq $name
+            if (!$asset) {
+              $asset = Invoke-RestMethod -Method Post -Uri "$($upload)?name=$name" -Headers $headers -InFile $file.FullName -ContentType 'application/zip'
+            }
+            if ($asset.state -ne 'uploaded' -or $asset.size -ne $file.Length) { throw "Invalid asset $name" }
+          }
+          Invoke-RestMethod -Method Patch -Uri "$api/$($release.id)" -Headers $headers -ContentType 'application/json' -Body '{"draft":false}' | Select-Object html_url
